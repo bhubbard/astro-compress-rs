@@ -121,10 +121,10 @@ pub fn classify_element(raw: &str, index: usize) -> HeadElement {
 
 fn extract_rel(lower: &str) -> String {
     let re = Regex::new(r#"rel\s*=\s*["']([^"']+)["']"#).unwrap();
-    if let Some(caps) = re.captures(lower) {
-        if let Some(m) = caps.get(1) {
-            return m.as_str().to_string();
-        }
+    if let Some(caps) = re.captures(lower)
+        && let Some(m) = caps.get(1)
+    {
+        return m.as_str().to_string();
     }
     String::new()
 }

@@ -46,48 +46,46 @@ pub fn process_html(
     let mut inlined_css_bytes = 0;
 
     // 1. Inline local stylesheets if requested and base_dir is available
-    if options.inline_css {
-        if let Some(root) = base_dir {
-            let link_re =
-                Regex::new(r#"(?i)<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>"#).unwrap();
-            let href_re = Regex::new(r#"(?i)href\s*=\s*["']([^"']+)["']"#).unwrap();
+    if options.inline_css
+        && let Some(root) = base_dir
+    {
+        let link_re =
+            Regex::new(r#"(?i)<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>"#).unwrap();
+        let href_re = Regex::new(r#"(?i)href\s*=\s*["']([^"']+)["']"#).unwrap();
 
-            out = link_re
-                .replace_all(&out, |caps: &regex::Captures| {
-                    let tag = &caps[0];
-                    if let Some(href_cap) = href_re.captures(tag) {
-                        let href = &href_cap[1];
-                        // Only inline local relative or root-relative paths, not http(s) or cdn
-                        if !href.starts_with("http://")
-                            && !href.starts_with("https://")
-                            && !href.starts_with("//")
+        out = link_re
+            .replace_all(&out, |caps: &regex::Captures| {
+                let tag = &caps[0];
+                if let Some(href_cap) = href_re.captures(tag) {
+                    let href = &href_cap[1];
+                    // Only inline local relative or root-relative paths, not http(s) or cdn
+                    if !href.starts_with("http://")
+                        && !href.starts_with("https://")
+                        && !href.starts_with("//")
+                    {
+                        let clean_href = href.split('?').next().unwrap_or(href);
+                        let rel_path = clean_href.trim_start_matches('/');
+                        let file_path = root.join(rel_path);
+
+                        if file_path.is_file()
+                            && let Ok(metadata) = fs::metadata(&file_path)
+                            && metadata.len() as usize <= options.max_inline_css_bytes
+                            && let Ok(content) = fs::read_to_string(&file_path)
                         {
-                            let clean_href = href.split('?').next().unwrap_or(href);
-                            let rel_path = clean_href.trim_start_matches('/');
-                            let file_path = root.join(rel_path);
-
-                            if file_path.is_file() {
-                                if let Ok(metadata) = fs::metadata(&file_path) {
-                                    if metadata.len() as usize <= options.max_inline_css_bytes {
-                                        if let Ok(content) = fs::read_to_string(&file_path) {
-                                            let minified = if options.minify_inline_css {
-                                                minify_css(&content).unwrap_or(content)
-                                            } else {
-                                                content
-                                            };
-                                            inlined_css_count += 1;
-                                            inlined_css_bytes += minified.len();
-                                            return format!("<style>{}</style>", minified);
-                                        }
-                                    }
-                                }
-                            }
+                            let minified = if options.minify_inline_css {
+                                minify_css(&content).unwrap_or(content)
+                            } else {
+                                content
+                            };
+                            inlined_css_count += 1;
+                            inlined_css_bytes += minified.len();
+                            return format!("<style>{}</style>", minified);
                         }
                     }
-                    tag.to_string()
-                })
-                .to_string();
-        }
+                }
+                tag.to_string()
+            })
+            .to_string();
     }
 
     // 2. Minify existing <style> tags

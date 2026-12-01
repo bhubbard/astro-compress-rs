@@ -94,14 +94,14 @@ fn main() -> Result<()> {
 
     for entry in WalkDir::new(&args.dir).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path();
-        if path.is_file() {
-            if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
-                match ext.to_ascii_lowercase().as_str() {
-                    "html" | "htm" => html_files.push(path.to_path_buf()),
-                    "css" => css_files.push(path.to_path_buf()),
-                    "svg" => svg_files.push(path.to_path_buf()),
-                    _ => {}
-                }
+        if path.is_file()
+            && let Some(ext) = path.extension().and_then(|s| s.to_str())
+        {
+            match ext.to_ascii_lowercase().as_str() {
+                "html" | "htm" => html_files.push(path.to_path_buf()),
+                "css" => css_files.push(path.to_path_buf()),
+                "svg" => svg_files.push(path.to_path_buf()),
+                _ => {}
             }
         }
     }
